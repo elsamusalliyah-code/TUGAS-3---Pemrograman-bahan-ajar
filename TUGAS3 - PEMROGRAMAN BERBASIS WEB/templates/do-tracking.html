@@ -1,0 +1,41 @@
+<div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+    <div class="mb-4">
+        <h4 class="fw-bold m-0" style="color: #002d62 !important;">Log Pelacakan Pengiriman (DO)</h4>
+        <p class="text-secondary small mt-1">Cari atau tambahkan manifes status pengiriman logistik mahasiswa Universitas Terbuka.</p>
+    </div>
+    
+    <div class="input-group mb-4 shadow-sm rounded-3 overflow-hidden" style="max-width: 500px;">
+        <input type="text" class="form-control border-end-0 py-2 border-light-subtle" placeholder="Cari No. DO / NIM..." v-model="searchQuery" @keyup.esc="searchQuery = ''">
+        <span class="input-group-text bg-white border-start-0 text-secondary"><i class="bi bi-search"></i></span>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-6" v-for="doItem in filteredTracking" :key="doItem.noDO">
+            <div class="card h-100 border-0 shadow-sm rounded-4 p-4 bg-white position-relative overflow-hidden transition-card" style="border-left: 6px solid #002d62 !important; background-color: #fafbfc !important;">
+                <span class="position-absolute top-0 end-0 m-3 badge bg-primary px-3 py-1.5 rounded-pill small fw-semibold" style="background-color: #002d62 !important;">{{ doItem.ekspedisi }}</span>
+                
+                <h5 class="fw-bold m-0 mb-1" style="color: #002d62;">{{ doItem.noDO }}</h5>
+                <p class="text-dark fw-bold mb-0 mt-3" style="font-size: 1.05rem;">{{ doItem.nama }}</p>
+                <p class="text-muted small mb-3">NIM: {{ doItem.nim }} • Daerah: <span class="badge bg-secondary-subtle text-dark border px-2">{{ doItem.upbjj }}</span></p>
+                
+                <hr class="my-2 border-light-subtle">
+                <div class="mb-3">
+                    <p class="small text-secondary mb-1"><strong>Paket Pilihan:</strong> {{ doItem.paketKode }}</p>
+                    <p class="small text-secondary mb-1"><strong>Tanggal Pengiriman:</strong> {{ doItem.tanggalKirim }}</p>
+                </div>
+                
+                <h6 class="fw-bold small mb-2" style="color: #002d62;">Riwayat Progress Distribusi:</h6>
+                <ul class="ps-3 mb-4 text-secondary small" style="list-style-type: square;">
+                    <li class="mb-1.5" v-for="prog in doItem.progress">
+                        <span class="font-monospace text-dark fw-medium">[{{ prog.waktu }}]</span> - {{ prog.keterangan }}
+                    </li>
+                </ul>
+
+                <div class="input-group input-group-sm mt-auto shadow-sm rounded-2 overflow-hidden">
+                    <input type="text" class="form-control border-light-subtle" placeholder="Tambahkan progress logistik baru..." v-model="newStatusText[doItem.noDO]" @keyup.enter="pushStatusUpdate(doItem.noDO)">
+                    <button class="btn text-white px-3 fw-medium" type="button" style="background-color: #002d62;" @click="pushStatusUpdate(doItem.noDO)">Update</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

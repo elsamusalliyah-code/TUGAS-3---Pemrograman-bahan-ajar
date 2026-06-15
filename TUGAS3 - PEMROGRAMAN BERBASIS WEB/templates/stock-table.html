@@ -1,0 +1,137 @@
+<div class="ut-card-panel">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold m-0" style="color: var(--ut-navy);">Halaman Stok Bahan Ajar</h4>
+            <p class="text-secondary small m-0 mt-1">Kelola data stok, filter, sort, tambah, edit, dan hapus bahan ajar.</p>
+        </div>
+        <button class="btn text-white fw-semibold px-4 py-2 rounded-3 shadow-sm" 
+                :class="showForm ? 'btn-secondary' : 'btn-primary'"
+                style="background-color: var(--ut-navy); border: none;"
+                @click="toggleForm">
+            {{ showForm ? 'Tutup Form' : '+ Tambah Bahan Ajar' }}
+        </button>
+    </div>
+
+    <div class="ut-form-box p-4 mb-4 shadow-sm" v-if="showForm">
+        <h5 class="fw-bold text-dark mb-4">{{ isEdit ? 'Update Data Bahan Ajar' : 'Tambah Data Baru' }}</h5>
+        <div class="row g-3">
+            <div class="col-md-3">
+                <input type="text" class="form-control" placeholder="Kode MK (Cth: BIOL4201)" v-model="form.kode" :disabled="isEdit">
+            </div>
+            <div class="col-md-5">
+                <input type="text" class="form-control" placeholder="Nama / Judul Mata Kuliah" v-model="form.judul">
+            </div>
+            <div class="col-md-4">
+                <select class="form-select" v-model="form.kategori">
+                    <option value="">Pilih Kategori</option>
+                    <option v-for="kat in kategoriList" :key="kat" :value="kat">{{ kat }}</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <select class="form-select" v-model="form.upbjj">
+                    <option value="">Pilih UT-Daerah</option>
+                    <option v-for="u in upbjjList" :key="u" :value="u">{{ u }}</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <input type="text" class="form-control" placeholder="Lokasi Rak" v-model="form.lokasiRak">
+            </div>
+            <div class="col-md-4">
+                <input type="number" class="form-control" placeholder="Harga" v-model.number="form.harga">
+            </div>
+            <div class="col-md-6">
+                <input type="number" class="form-control" placeholder="Qty" v-model.number="form.qty">
+            </div>
+            <div class="col-md-6">
+                <input type="number" class="form-control" placeholder="Safety Stock" v-model.number="form.safety">
+            </div>
+            <div class="col-12">
+                <input type="text" class="form-control" placeholder="Catatan HTML" v-model="form.catatanHTML">
+            </div>
+        </div>
+        <div class="d-flex gap-2 mt-4">
+            <button class="btn text-white fw-semibold px-4" style="background-color: var(--ut-navy);" @click="saveData">
+                {{ isEdit ? 'Update' : 'Simpan' }}
+            </button>
+            <button class="btn btn-light border px-4 text-secondary" @click="clearForm">Reset Form</button>
+        </div>
+    </div>
+
+    <div class="row align-items-center bg-light border-0 rounded-3 p-3 g-3 mb-4 mx-0 shadow-sm">
+        <div class="col-md-3">
+            <select class="form-select bg-white" v-model="filterUpbjj">
+                <option value="">Semua UT-Daerah</option>
+                <option v-for="u in upbjjList" :key="u" :value="u">{{ u }}</option>
+            </select>
+        </div>
+        <div class="col-md-3" v-if="filterUpbjj">
+            <select class="form-select bg-white" v-model="filterKategori">
+                <option value="">Semua Kategori</option>
+                <option v-for="k in kategoriList" :key="k" :value="k">{{ k }}</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex align-items-center">
+            <div class="form-check m-0">
+                <input class="form-check-input" type="checkbox" id="chkReorder" v-model="filterKoris" style="cursor: pointer;">
+                <label class="form-check-label fw-semibold text-secondary ms-2" for="chkReorder" style="cursor: pointer;">Stok perlu reorder</label>
+            </div>
+        </div>
+        <div class="col-md-2 ms-auto">
+            <select class="form-select bg-white" v-model="sortBy">
+                <option value="judul">Sort Judul</option>
+                <option value="harga">Sort Harga</option>
+                <option value="qty">Sort Qty</option>
+            </select>
+        </div>
+        <div class="col-md-1">
+            <button class="btn btn-light border w-100 text-secondary fw-semibold btn-sm py-2" @click="resetFilters">Reset</button>
+        </div>
+    </div>
+
+    <div class="table-responsive rounded-3 border">
+        <table class="table align-middle custom-ut-table">
+            <thead>
+                <tr>
+                    <th>Kode/Nama MK</th>
+                    <th>Kategori</th>
+                    <th>UT-Daerah</th>
+                    <th>Lokasi Rak</th>
+                    <th>Harga</th>
+                    <th>Qty</th>
+                    <th>Safety</th>
+                    <th>Status</th>
+                    <th class="text-center">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr v-for="item in processedStock" :key="item.kode">
+                    <td>
+                        <div class="fw-bold text-dark m-0">{{ item.kode }}</div>
+                        <div class="text-secondary small">{{ item.judul }}</div>
+                    </td>
+                    <td>{{ item.kategori }}</td>
+                    <td>{{ item.upbjj }}</td>
+                    <td><code class="text-dark bg-light px-2 py-1 rounded border">{{ item.lokasiRak }}</code></td>
+                    <td class="fw-bold">Rp {{ item.harga.toLocaleString('id-ID') }}</td>
+                    <td>{{ item.qty }} buah</td>
+                    <td>{{ item.safety }} buah</td>
+                    <td class="badge-td-hover">
+                        <span :class="item.qty <= item.safety ? 'badge-menipis' : 'badge-aman'">
+                            {{ item.qty <= item.safety ? '▲ Menipis' : '✔ Aman' }}
+                        </span>
+                        <div class="custom-ut-tooltip" v-html="item.catatanHTML || '<i>Tidak ada catatan.</i>'"></div>
+                    </td>
+                    <td class="text-center">
+                        <div class="d-flex justify-content-center gap-2">
+                            <button class="btn btn-sm btn-light border px-3" @click="editData(item)">Edit</button>
+                            <button class="btn btn-sm btn-danger text-white px-3 shadow-sm" @click="$emit('trigger-delete-modal', item)">Delete</button>
+                        </div>
+                    </td>
+                </tr>
+                <tr v-if="processedStock.length === 0">
+                    <td colspan="9" class="text-center py-5 text-muted">Tidak ada data modul yang memenuhi kriteria filter.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>

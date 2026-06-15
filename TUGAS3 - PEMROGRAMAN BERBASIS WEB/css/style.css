@@ -1,0 +1,124 @@
+:root {
+    /* Palet Warna Ungu Sesuai Referensi Gambar */
+    --ut-purple-dark: #2A1B4E;    /* Ungu Gelap Utama untuk Header & Tab Aktif */
+    --ut-purple-medium: #6C5CE7;  /* Ungu Cerah untuk Aksen & Tombol Utama */
+    --ut-purple-light: #EFEFFA;   /* Ungu Lavender Sangat Muda untuk Background Form/Card */
+    --ut-indigo-soft: #4A3E7D;    /* Ungu Indigo untuk teks sekunder tebal */
+    --ut-bg-gray: #F5F4FA;        /* Background utama halaman */
+    --ut-yellow-accent: #FFD200;  /* Tetap kuning emas tipis untuk counter reorder agar kontras */
+}
+
+body {
+    background-color: var(--ut-bg-gray) !important;
+    font-family: 'Segoe UI', -apple-system, sans-serif;
+    color: #333;
+}
+
+/* Header bertema Ungu Gradasi Gelap ke Medium */
+.ut-header {
+    background: linear-gradient(135deg, var(--ut-purple-dark) 0%, #4834D4 100%) !important;
+    border-bottom: 5px solid var(--ut-purple-medium);
+}
+
+.counter-box {
+    background-color: rgba(255, 255, 255, 0.12);
+    min-width: 110px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+/* Helper Class Text & Button */
+.text-navy { 
+    color: var(--ut-purple-dark) !important; 
+}
+.btn-ut-navy { 
+    background-color: var(--ut-purple-medium) !important; 
+    border: none !important; 
+    transition: background 0.2s ease;
+}
+.btn-ut-navy:hover { 
+    background-color: var(--ut-purple-dark) !important; 
+    color: #fff !important;
+}
+
+/* Navigasi Tab Atas (Ungu Muted ke Ungu Gelap) */
+.nav-tab-btn {
+    font-weight: 600;
+    color: var(--ut-indigo-soft);
+    background-color: #FAFAFD;
+    padding: 10px 24px;
+    border: 1px solid #E1E0EA;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+}
+.nav-tab-btn:hover { 
+    background-color: var(--ut-purple-light); 
+}
+.nav-tab-btn.active { 
+    background-color: var(--ut-purple-dark) !important; 
+    color: white !important; 
+    border-color: var(--ut-purple-dark) !important;
+}
+
+/* Styling Card Box Panel Form & List (Menggunakan ungu lavender muda lembut sebagai background) */
+.card {
+    border: 1px solid #E6E5F0 !important;
+}
+.bg-light-purple {
+    background-color: var(--ut-purple-light) !important;
+}
+
+/* Custom Table Layout */
+.custom-ut-table th {
+    background-color: var(--ut-purple-light) !important;
+    color: var(--ut-purple-dark) !important;
+    font-weight: 600 !important;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    padding: 14px !important;
+}
+.custom-ut-table td { 
+    padding: 14px !important; 
+    border-bottom: 1px solid #EAE9F3 !important; 
+}
+
+/* 3 Kondisi Status Badge Sesuai Tema */
+.badge-aman { 
+    background-color: #DFFFF0 !important; 
+    color: #00875A !important; 
+    padding: 6px 12px; 
+    border-radius: 6px; 
+    font-weight: 600; 
+    font-size: 0.8rem; 
+}
+.badge-menipis { 
+    background-color: #FFF0D0 !important; 
+    color: #A56600 !important; 
+    padding: 6px 12px; 
+    border-radius: 6px; 
+    font-weight: 600; 
+    font-size: 0.8rem; 
+}
+.badge-kosong { 
+    background-color: #FFE5E5 !important; 
+    color: #DE350B !important; 
+    padding: 6px 12px; 
+    border-radius: 6px; 
+    font-weight: 600; 
+    font-size: 0.8rem; 
+}
+
+/* Tooltip Hover */
+.badge-td-hover { position: relative; cursor: pointer; }
+.custom-ut-tooltip {
+    display: none; position: absolute; bottom: 130%; left: 50%; transform: translateX(-50%);
+    background-color: var(--ut-purple-dark); color: #fff; padding: 8px 12px; border-radius: 6px;
+    font-size: 0.8rem; width: 220px; z-index: 999; box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+.badge-td-hover:hover .custom-ut-tooltip { display: block; }
+
+/* Modal Background Blur Semitransparan */
+.modal-backdrop-ut { 
+    background-color: rgba(42, 27, 78, 0.4) !important; 
+    backdrop-filter: blur(3px);
+    position: fixed; top:0; left:0; width:100%; height:100%; z-index:1050; 
+}

@@ -1,0 +1,17 @@
+<template id="tpl-order">
+  <form @submit.prevent="createDO">
+    <h2>Form Pemesanan</h2>
+    <input v-model="nim" placeholder="NIM" required>
+    <input v-model="nama" placeholder="Nama" required>
+    <select v-model="eksp" required>
+      <option disabled value="">Pilih Ekspedisi</option>
+      <option v-for="e in ekspedisi" :value="e">{{e}}</option>
+    </select>
+    <select v-model="kodePaket" @change="updateHarga" required>
+      <option disabled value="">Pilih Paket</option>
+      <option v-for="p in paket" :value="p.kode">{{p.kode}} - {{p.nama}}</option>
+    </select>
+    <p v-if="harga">Total Harga: Rp {{harga.toLocaleString('id-ID')}}</p>
+    <button type="submit">Buat DO</button>
+  </form>
+</template>

@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SITTA UT - Pemesanan Bahan Ajar</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="app">
+    <header class="ut-header text-white py-4 px-5 mb-4 position-relative shadow-sm" style="background-color: #1e1b4b;">
+        <div class="mb-3">
+            <a href="#" class="btn btn-sm btn-light text-navy fw-semibold rounded-pill px-3 shadow-sm" @click.prevent="alert('Kembali ke Beranda Utama')">
+                ← Kembali ke Beranda Utama
+            </a>
+        </div>
+        
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1 class="fw-bold m-0" style="font-size: 2.2rem; letter-spacing: 0.5px;">SITTA UT</h1>
+                <p class="m-0 opacity-75 mt-1" style="font-size: 0.95rem;">Sistem Pemesanan dan Distribusi Bahan Ajar Universitas Terbuka</p>
+            </div>
+            <div class="counter-box text-center p-2 rounded-3" style="background: rgba(255,255,255,0.1);">
+                <div class="fs-4 fw-bold text-warning">{{ jumlahReorder }}</div>
+                <div style="font-size: 0.7rem; text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px;">Butuh Reorder</div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container-fluid px-5 mb-4">
+        <div class="d-flex gap-2 bg-white p-2 rounded-3 shadow-sm border">
+            <button class="btn nav-tab-btn" :class="{ 'active': tab === 'pemesanan' }" @click="tab = 'pemesanan'">Pemesanan Bahan Ajar</button>
+            <button class="btn nav-tab-btn" :class="{ 'active': tab === 'stok' }" @click="tab = 'stok'">Stok Bahan Ajar</button>
+            <button class="btn nav-tab-btn" :class="{ 'active': tab === 'tracking' }" @click="tab = 'tracking'">Tracking DO</button>
+        </div>
+    </div>
+
+    <main class="container-fluid px-5 pb-5">
+        
+        <section v-show="tab === 'pemesanan'">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+                <h4 class="fw-bold text-navy mb-1">Form Pemesanan Bahan Ajar</h4>
+                <p class="text-secondary small mb-4">Ajukan pemesanan atau distribusi bahan ajar baru untuk UT-Daerah.</p>
+                
+                <div class="p-4 rounded-3" style="max-width: 700px; background-color: #f8fafc;">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="small text-secondary fw-semibold mb-1">Pilih Bahan Ajar</label>
+                            <select class="form-select border-0 shadow-sm" v-model="formPesan.kode">
+                                <option value="">-- Pilih Modul Mata Kuliah --</option>
+                                <option v-for="item in state.stok" :value="item.kode">{{ item.kode }} - {{ item.judul }}</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="small text-secondary fw-semibold mb-1">UT-Daerah Tujuan</label>
+                            <select class="form-select border-0 shadow-sm" v-model="formPesan.upbjj">
+                                <option value="">-- Pilih Daerah --</option>
+                                <option v-for="u in state.upbjjList" :value="u">{{ u }}</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="small text-secondary fw-semibold mb-1">Jumlah Pesanan (Qty)</label>
+                            <input type="number" class="form-control border-0 shadow-sm" placeholder="Cth: 50" v-model.number="formPesan.qty">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="small text-secondary fw-semibold mb-1">Metode Pengiriman / Ekspedisi</label>
+                            <select class="form-select border-0 shadow-sm" v-model="formPesan.ekspedisi">
+                                <option value="UT-Logistik">UT-Logistik</option>
+                                <option value="Pos Indonesia">Pos Indonesia</option>
+                                <option value="JNE Cargo">JNE Cargo</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn text-white fw-semibold px-4 mt-4 shadow-sm" style="background-color: #1e1b4b;" @click="submitPemesanan">Kirim Formulir Pemesanan</button>
+                </div>
+            </div>
+        </section>
+        
+        <section v-show="tab === 'stok'">
+            <stock-table 
+                :stok-data="state.stok" 
+                :upbjj-list="state.upbjjList" 
+                :kategori-list="state.kategoriList"
+                @trigger-delete-modal="openDeleteModal">
+            </stock-table>
+        </section>
+
+        <section v-show="tab === 'tracking'">
+            <do-tracking :tracking-data="state.tracking"></do-tracking>
+        </section>
+
+    </main>
+
+    <app-modal 
+        :show="showModal" 
+        :title="modalTitle" 
+        :message="modalMessage" 
+        @close="showModal = false" 
+        @confirm="executeDelete">
+    </app-modal>
+</div>
+
+<!-- TEMPLATE KOMPONEN STOK -->
+<template id="tpl-stock">
+    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h4 class="fw-bold m-0 text-navy">Halaman Stok Bahan Ajar</h4>
+                <p class="text-secondary small m-0 mt-1">Kelola data stok, filter, sort, tambah, edit, dan hapus bahan ajar.</p>
+            </div>
+            <button class="btn text-white fw-semibold px-4 py-2 rounded-3 shadow-sm" style="background-color: #1e1b4b;" @click="toggleForm">
+                {{ showForm ? 'Tutup Form' : '+ Tambah Bahan Ajar' }}
+            </button>
+        </div>
+
+        <div class="p-4 mb-4 shadow-sm rounded-3" style="background-color: #f8fafc;" v-if="showForm">
+            <h5 class="fw-bold text-dark mb-4">{{ isEdit ? 'Update Data Bahan Ajar' : 'Tambah Data Baru' }}</h5>
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="small text-secondary fw-semibold mb-1">Kode MK</label>
+                    <input type="text" class="form-control border-0 shadow-sm" placeholder="BIOL4201" v-model="form.kode" :disabled="isEdit">
+                </div>
+                <div class="col-md-5">
+                    <label class="small text-secondary fw-semibold mb-1">Judul Mata Kuliah</label>
+                    <input type="text" class="form-control border-0 shadow-sm" placeholder="Bahasa Indonesia" v-model="form.judul">
+                </div>
+                <div class="col-md-4">
+                    <label class="small text-secondary fw-semibold mb-1">Kategori</label>
+                    <select class="form-select border-0 shadow-sm" v-model="form.kategori">
+                        <option value="">Pilih Kategori</option>
+                        <option v-for="kat in kategoriList" :value="kat">{{ kat }}</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="small text-secondary fw-semibold mb-1">UT-Daerah</label>
+                    <select class="form-select border-0 shadow-sm" v-model="form.upbjj">
+                        <option value="">Pilih UT-Daerah</option>
+                        <option v-for="u in upbjjList" :value="u">{{ u }}</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="small text-secondary fw-semibold mb-1">Lokasi Rak</label>
+                    <input type="text" class="form-control border-0 shadow-sm" placeholder="R3-B2" v-model="form.lokasiRak">
+                </div>
+                <div class="col-md-4">
+                    <label class="small text-secondary fw-semibold mb-1">Harga (Rp)</label>
+                    <input type="number" class="form-control border-0 shadow-sm" v-model.number="form.harga">
+                </div>
+                <div class="col-md-6">
+                    <label class="small text-secondary fw-semibold mb-1">Stok (Qty)</label>
+                    <input type="number" class="form-control border-0 shadow-sm" v-model.number="form.qty">
+                </div>
+                <div class="col-md-6">
+                    <label class="small text-secondary fw-semibold mb-1">Safety Stock</label>
+                    <input type="number" class="form-control border-0 shadow-sm" v-model.number="form.safety">
+                </div>
+                <div class="col-12">
+                    <label class="small text-secondary fw-semibold mb-1">Catatan Tambahan (HTML Berwarna)</label>
+                    <input type="text" class="form-control border-0 shadow-sm" placeholder="<b class='text-danger'>Edisi Baru!</b>" v-model="form.catatanHTML">
+                </div>
+            </div>
+            <div class="d-flex gap-2 mt-4">
+                <button class="btn text-white fw-semibold px-4 shadow-sm" style="background-color: #1e1b4b;" @click="saveData">{{ isEdit ? 'Update' : 'Simpan' }}</button>
+                <button class="btn btn-light border px-4 text-secondary fw-semibold" @click="clearForm">Reset Form</button>
+            </div>
+        </div>
+
+        <div class="row align-items-center bg-white rounded-3 p-3 g-3 mb-4 mx-0 shadow-sm border">
+            <div class="col-md-3">
+                <select class="form-select bg-light border-0" v-model="filterUpbjj">
+                    <option value="">Semua UT-Daerah</option>
+                    <option v-for="u in upbjjList" :value="u">{{ u }}</option>
+                </select>
+            </div>
+            <div class="col-md-3" v-if="filterUpbjj">
+                <select class="form-select bg-light border-0" v-model="filterKategori">
+                    <option value="">Semua Kategori</option>
+                    <option v-for="k in kategoriList" :value="k">{{ k }}</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex align-items-center">
+                <div class="form-check m-0">
+                    <input class="form-check-input" type="checkbox" id="chkReorder" v-model="filterKoris" style="cursor: pointer;">
+                    <label class="form-check-label fw-semibold text-secondary ms-2" for="chkReorder" style="cursor: pointer;">Stok perlu reorder</label>
+                </div>
+            </div>
+            <div class="col-md-2 ms-auto">
+                <select class="form-select bg-light border-0" v-model="sortBy">
+                    <option value="judul">Sort Judul</option>
+                    <option value="harga">Sort Harga</option>
+                    <option value="qty">Sort Qty</option>
+                </select>
+            </div>
+            <div class="col-md-1">
+                <button class="btn btn-light border w-100 text-secondary fw-semibold btn-sm py-2" @click="resetFilters">Reset</button>
+            </div>
+        </div>
+
+        <div class="table-responsive rounded-3 border bg-white shadow-sm">
+            <table class="table align-middle custom-ut-table m-0">
+                <thead>
+                    <tr>
+                        <th>Kode/Nama MK</th>
+                        <th>Kategori</th>
+                        <th>UT-Daerah</th>
+                        <th>Lokasi Rak</th>
+                        <th>Harga</th>
+                        <th>Qty</th>
+                        <th>Safety</th>
+                        <th>Status</th>
+                        <th class="text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="item in processedStock" :key="item.kode">
+                        <td>
+                            <div class="fw-bold text-dark m-0">{{ item.kode }}</div>
+                            <div class="text-secondary small">{{ item.judul }}</div>
+                        </td>
+                        <td>{{ item.kategori }}</td>
+                        <td>{{ item.upbjj }}</td>
+                        <td><code class="text-dark bg-light px-2 py-1 rounded border">{{ item.lokasiRak }}</code></td>
+                        <td class="fw-bold text-dark">Rp {{ item.harga ? item.harga.toLocaleString('id-ID') : 0 }}</td>
+                        <td>{{ item.qty }} buah</td>
+                        <td>{{ item.safety }} buah</td>
+                        <td class="badge-td-hover" style="position: relative;">
+                            <status-badge :qty="item.qty" :safety="item.safety"></status-badge>
+                            <div class="custom-ut-tooltip" v-html="item.catatanHTML || '<i>Tidak ada catatan khusus.</i>'"></div>
+                        </td>
+                        <td class="text-center">
+                            <div class="d-flex justify-content-center gap-2">
+                                <button class="btn btn-sm btn-light border px-3 fw-semibold text-secondary" @click="editData(item)">Edit</button>
+                                <button class="btn btn-sm btn-danger text-white px-3 shadow-sm" @click="$emit('trigger-delete-modal', item)">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr v-if="processedStock.length === 0">
+                        <td colspan="9" class="text-center py-5 text-muted">Tidak ada data modul yang memenuhi kriteria filter saat ini.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</template>
+
+<template id="tpl-badge">
+    <span class="badge" :class="qty <= safety ? 'bg-danger' : 'bg-success'">
+        {{ qty <= safety ? '▲ Menipis' : '✔ Aman' }}
+    </span>
+</template>
+
+<!-- TEMPLATE KOMPONEN TRACKING -->
+<template id="tpl-tracking">
+    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+        <div class="mb-4">
+            <h4 class="fw-bold m-0 text-navy" style="color: #1e1b4b;">Tracking Delivery Order</h4>
+            <p class="text-secondary small mt-1">Cari berdasarkan Nomor DO atau NIM.</p>
+        </div>
+        
+        <!-- Input Pencarian -->
+        <div class="d-flex gap-2 mb-4 p-2 rounded-3 bg-light border align-items-center" style="max-width: 500px;">
+            <input type="text" class="form-control border-0 py-2 bg-white shadow-none" placeholder="Masukkan Nomor DO atau NIM..." v-model="searchQuery" @keyup.enter="handleSearch">
+            <button class="btn btn-primary fw-semibold px-4" type="button" @click="handleSearch">Cari</button>
+            <button class="btn btn-light border px-3 text-secondary" type="button" @click="resetSearch">Reset</button>
+        </div>
+
+        <!-- FORM TAMBAH DELIVERY ORDER BARU -->
+        <div class="card border border-light shadow-sm p-4 rounded-4 mb-5 bg-white">
+            <h5 class="fw-bold text-dark mb-4" style="font-size: 1.1rem;">Tambah Delivery Order Baru</h5>
+            <div class="row g-2">
+                <div class="col-md-2">
+                    <input type="text" class="form-control border-0 bg-light py-2 shadow-none text-muted" placeholder="NIM" v-model="formDO.nim">
+                </div>
+                <div class="col-md-3">
+                    <input type="text" class="form-control border-0 bg-light py-2 shadow-none text-muted" placeholder="Nama Mahasiswa" v-model="formDO.nama">
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select border-0 bg-light py-2 shadow-none text-muted" v-model="formDO.ekspedisi">
+                        <option value="Reguler (3-5 hari)">Reguler (3-5 hari)</option>
+                        <option value="JNE">JNE</option>
+                        <option value="POS Indonesia">POS Indonesia</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select class="form-select border-0 bg-light py-2 shadow-none text-muted" v-model="formDO.paket">
+                        <option value="PAKET-UT-001">PAKET-UT-001</option>
+                        <option value="PAKET-UT-002">PAKET-UT-002</option>
+                        <option value="PAKET-UT-003">PAKET-UT-003</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <input type="date" class="form-control border-0 bg-light py-2 shadow-none text-muted" v-model="formDO.tanggalKirim">
+                </div>
+            </div>
+
+            <!-- Bagian Info Paket atas SUDAH DIHAPUS TOTAL DI SINI agar bersih sesuai kemauanmu -->
+
+            <button class="btn btn-primary w-100 fw-semibold py-2 mt-4 rounded-3 shadow-sm" type="button" @click="addNewDO">
+                Tambah DO
+            </button>
+        </div>
+
+        <!-- LIST KARTU HASIL PELACAKAN -->
+        <div class="row g-4">
+            <div class="col-md-12" v-for="doItem in filteredTracking" :key="doItem.noDO">
+                <div class="card border p-4 bg-white rounded-3 mb-2 shadow-sm">
+                    <h5 class="fw-bold m-0 text-dark" style="font-size: 1.2rem; letter-spacing: 0.5px;">{{ doItem.noDO }}</h5>
+                    
+                    <!-- INFO PAKET PINDAH KE SINI: Baru muncul kalau data sudah ditambahkan/dicari -->
+                    <div class="alert alert-info my-3 py-2 border-0 shadow-none" style="background-color: #e0f2fe; color: #0369a1; font-size: 0.9rem; max-width: 600px;">
+                        Isi Paket: {{ doItem.isiBuku }} | Total: Rp {{ doItem.total.toLocaleString('id-ID') }}
+                    </div>
+
+                    <div class="mt-2 text-secondary small" style="line-height: 1.8; font-size: 0.9rem;">
+                        <div class="text-dark"><strong>NIM:</strong> {{ doItem.nim }} | <strong>Nama:</strong> {{ doItem.nama }}</div>
+                        <div><strong>Ekspedisi:</strong> {{ doItem.ekspedisi }} | <strong>Tanggal:</strong> {{ doItem.tanggalKirim }}</div>
+                    </div>
+                    
+                    <div class="mt-3 d-flex align-items-center gap-2">
+                        <input type="text" class="form-control form-control-sm border bg-light shadow-none py-1.5" placeholder="Tambah keterangan perjalanan..." style="max-width: 400px;"
+                               :value="newStatusText[doItem.noDO] || ''" 
+                               @input="updateStatusInput(doItem.noDO, $event.target.value)"
+                               @keyup.enter="pushStatusUpdate(doItem.noDO)">
+                        <button class="btn btn-sm btn-dark px-3 py-1.5 fw-semibold" type="button" @click="pushStatusUpdate(doItem.noDO)">Update</button>
+                    </div>
+
+                    <ul class="ps-3 mb-0 mt-4 text-secondary small" style="list-style-type: disc;">
+                        <li v-for="prog in doItem.perjalanan" class="mb-2">
+                            <span class="text-dark fw-bold">• {{ prog.waktu }}</span> - {{ prog.keterangan }}
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Jika pencarian tidak ditemukan -->
+            <div v-if="isSearched && filteredTracking.length === 0" class="text-center py-5 text-danger fw-semibold">
+                Nomor DO atau NIM "{{ searchSubmitted }}" tidak ditemukan!
+            </div>
+            
+            <!-- Tampilan default sebelum dicari -->
+            <div v-if="!isSearched" class="text-center py-5 text-muted border border-dashed rounded-3 bg-white shadow-sm">
+                Silakan ketik Nomor DO atau NIM mahasiswa di atas, lalu klik tombol <b>Cari</b>.
+            </div>
+        </div>
+    </div>
+</template>
+
+<template id="tpl-modal">
+    <div class="modal fade show d-block" tabindex="-1" v-if="show" style="background: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-body text-center p-4 bg-white">
+                    <h5 class="modal-title fw-bold text-dark mb-2">{{ title }}</h5>
+                    <p class="text-secondary mb-4 px-2" style="font-size: 0.95rem; line-height: 1.5;">{{ message }}</p>
+                    <div class="d-flex gap-2 w-100 justify-content-center">
+                        <button type="button" class="btn btn-light border px-4 py-2 rounded-3 text-secondary fw-semibold flex-grow-1" @click="closeModal">Batal</button>
+                        <button type="button" class="btn btn-danger px-4 py-2 rounded-3 text-white fw-semibold flex-grow-1 shadow-sm" @click="confirmAction">Ya, Hapus</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</template>
+
+<script src="https://cdn.jsdelivr.net/npm/vue@2/dist/vue.js"></script>
+<script src="js/services/api.js"></script>
+
+<script>
+// 1. COMPONENT REGISTRATIONS
+Vue.component('status-badge', {
+    template: '#tpl-badge',
+    props: ['qty', 'safety']
+});
+
+Vue.component('stock-table', {
+    template: '#tpl-stock',
+    props: ['stokData', 'upbjjList', 'kategoriList'],
+    data() {
+        return {
+            showForm: false,
+            isEdit: false,
+            filterUpbjj: '',
+            filterKategori: '',
+            filterKoris: false,
+            sortBy: 'judul',
+            form: { kode: '', judul: '', kategori: '', upbjj: '', lokasiRak: '', harga: 0, qty: 0, safety: 0, catatanHTML: '' }
+        };
+    },
+    watch: {
+        filterUpbjj() { this.filterKategori = ''; }
+    },
+    computed: {
+        processedStock() {
+            if (!this.stokData) return [];
+            let items = [...this.stokData];
+            if (this.filterUpbjj) items = items.filter(el => el.upbjj === this.filterUpbjj);
+            if (this.filterKategori) items = items.filter(el => el.kategori === this.filterKategori);
+            if (this.filterKoris) items = items.filter(el => el.qty <= el.safety);
+            
+            return items.sort((a, b) => {
+                if (this.sortBy === 'harga') return a.harga - b.harga;
+                if (this.sortBy === 'qty') return a.qty - b.qty;
+                return a.judul.localeCompare(b.judul);
+            });
+        }
+    },
+    methods: {
+        toggleForm() { this.showForm = !this.showForm; if(!this.showForm) this.clearForm(); },
+        saveData() {
+            if(!this.form.kode || !this.form.judul) { alert('Kode dan Judul Wajib Diisi!'); return; }
+            if (this.isEdit) {
+                const idx = this.stokData.findIndex(d => d.kode === this.form.kode);
+                if (idx !== -1) Vue.set(this.stokData, idx, { ...this.form });
+            } else {
+                this.stokData.push({ ...this.form });
+            }
+            this.toggleForm();
+        },
+        editData(item) { this.isEdit = true; this.form = { ...item }; this.showForm = true; },
+        clearForm() { this.isEdit = false; this.form = { kode: '', judul: '', kategori: '', upbjj: '', lokasiRak: '', harga: 0, qty: 0, safety: 0, catatanHTML: '' }; },
+        resetFilters() { this.filterUpbjj = ''; this.filterKategori = ''; this.filterKoris = false; this.sortBy = 'judul'; }
+    }
+});
+
+Vue.component('do-tracking', {
+    template: '#tpl-tracking',
+    props: ['trackingData'],
+    data() {
+        return { 
+            searchQuery: '', 
+            searchSubmitted: '', 
+            isSearched: false, 
+            newStatusText: {},
+            formDO: {
+                nim: '',
+                nama: '',
+                ekspedisi: 'Reguler (3-5 hari)',
+                paket: 'PAKET-UT-001',
+                tanggalKirim: '2026-05-29'
+            }
+        };
+    },
+    computed: {
+        infoPaket() {
+            if (this.formDO.paket === 'PAKET-UT-002') {
+                return { isi: 'MKWI4201, MKWI4202', total: 150000 };
+            } else if (this.formDO.paket === 'PAKET-UT-003') {
+                return { isi: 'STSI4201, STSI4202', total: 180000 };
+            }
+            return { isi: 'EKMA4116, EKMA4115', total: 120000 };
+        },
+        filteredTracking() {
+            if (!this.isSearched || !this.searchSubmitted) return [];
+            const q = this.searchSubmitted.toLowerCase();
+            const listResults = [];
+
+            if (this.trackingData) {
+                if (Array.isArray(this.trackingData)) {
+                    this.trackingData.forEach(obj => {
+                        Object.keys(obj).forEach(key => {
+                            const item = obj[key];
+                            if (key.toLowerCase().includes(q) || (item.nim && item.nim.toLowerCase().includes(q))) {
+                                
+                                let isiBuku = 'EKMA4116, EKMA4115';
+                                if (item.paket === 'PAKET-UT-002') isiBuku = 'MKWI4201, MKWI4202';
+                                if (item.paket === 'PAKET-UT-003') isiBuku = 'STSI4201, STSI4202';
+
+                                listResults.push({
+                                    noDO: key,
+                                    nama: item.nama,
+                                    nim: item.nim,
+                                    status: item.status || 'Dalam Perjalanan',
+                                    ekspedisi: item.ekspedisi,
+                                    tanggalKirim: item.tanggalKirim,
+                                    paket: item.paket,
+                                    isiBuku: item.isiBuku || isiBuku,
+                                    total: item.total || 120000,
+                                    perjalanan: item.perjalanan || []
+                                });
+                            }
+                        });
+                    });
+                }
+            }
+            return listResults;
+        }
+    },
+    methods: {
+        handleSearch() {
+            if (!this.searchQuery.trim()) {
+                alert("Silakan ketik nomor DO atau NIM!");
+                this.isSearched = false;
+                this.searchSubmitted = '';
+                return;
+            }
+            this.searchSubmitted = this.searchQuery.trim();
+            this.isSearched = true;
+        },
+        resetSearch() {
+            this.searchQuery = '';
+            this.searchSubmitted = '';
+            this.isSearched = false;
+        },
+        addNewDO() {
+            if (!this.formDO.nim || !this.formDO.nama) {
+                alert("Harap lengkapi data NIM dan Nama Mahasiswa!");
+                return;
+            }
+
+            let totalDO = 0;
+            if (Array.isArray(this.trackingData)) {
+                this.trackingData.forEach(obj => totalDO += Object.keys(obj).length);
+            }
+            
+            const nextIndex = totalDO + 1;
+            const generatedNoDO = `DO2025-${String(nextIndex).padStart(4, '0')}`;
+
+            const newDOObject = {};
+            newDOObject[generatedNoDO] = {
+                nim: this.formDO.nim,
+                nama: this.formDO.nama,
+                status: "Dalam Perjalanan",
+                ekspedisi: this.formDO.ekspedisi,
+                tanggalKirim: this.formDO.tanggalKirim,
+                paket: this.formDO.paket,
+                total: this.infoPaket.total,
+                isiBuku: this.infoPaket.isi,
+                perjalanan: [
+                    {
+                        waktu: this.formDO.tanggalKirim + " 10:12:20",
+                        keterangan: "Penerimaan di Lokasi Loket Logistik"
+                    }
+                ]
+            };
+
+            this.trackingData.push(newDOObject);
+            alert(`Berhasil membuat Delivery Order Baru dengan Nomor: ${generatedNoDO}`);
+            
+            this.searchQuery = generatedNoDO;
+            this.handleSearch();
+
+            this.formDO.nim = '';
+            this.formDO.nama = '';
+        },
+        updateStatusInput(noDO, val) {
+            Vue.set(this.newStatusText, noDO, val);
+        },
+        pushStatusUpdate(noDO) {
+            const txt = this.newStatusText[noDO];
+            if (!txt || txt.trim() === '') return;
+            
+            let targetItem = null;
+            if (Array.isArray(this.trackingData)) {
+                for (let obj of this.trackingData) {
+                    if (obj[noDO]) { targetItem = obj[noDO]; break; }
+                }
+            }
+
+            if (targetItem) {
+                if (!targetItem.perjalanan) Vue.set(targetItem, 'perjalanan', []);
+                
+                const skrg = new Date();
+                const formatWaktu = skrg.toISOString().split('T')[0] + ' ' + skrg.toTimeString().split(' ')[0];
+
+                targetItem.perjalanan.push({
+                    waktu: formatWaktu,
+                    keterangan: txt
+                });
+                alert("Keterangan perjalanan berhasil diperbarui!");
+                Vue.set(this.newStatusText, noDO, '');
+            }
+        }
+    }
+});
+
+Vue.component('app-modal', {
+    template: '#tpl-modal',
+    props: ['show', 'title', 'message'],
+    methods: {
+        closeModal() { this.$emit('close'); },
+        confirmAction() { this.$emit('confirm'); }
+    }
+});
+
+new Vue({
+    el: '#app',
+    data() {
+        return {
+            tab: 'tracking',
+            showModal: false,
+            modalTitle: '',
+            modalMessage: '',
+            selectedItem: null,
+            formPesan: { kode: '', upbjj: '', qty: '', ekspedisi: 'UT-Logistik' },
+            state: { 
+                upbjjList: [], 
+                kategoriList: [], 
+                stok: [], 
+                tracking: [] 
+            }
+        };
+    },
+    computed: {
+        jumlahReorder() {
+            if (!this.state.stok) return 0;
+            return this.state.stok.filter(item => item.qty <= item.safety).length;
+        }
+    },
+    methods: {
+        submitPemesanan() {
+            if(!this.formPesan.kode || !this.formPesan.upbjj || !this.formPesan.qty) {
+                alert('Harap isi semua kolom formulir pemesanan!');
+                return;
+            }
+            alert(`Pemesanan Berhasil diajukan!`);
+            this.formPesan = { kode: '', upbjj: '', qty: '', ekspedisi: 'UT-Logistik' };
+        },
+        openDeleteModal(item) {
+            this.selectedItem = item;
+            this.modalTitle = "Konfirmasi Penghapusan";
+            this.modalMessage = `Apakah yakin ingin menghapus bahan ajar ${item.kode}?`;
+            this.showModal = true;
+        },
+        executeDelete() {
+            if (this.selectedItem) {
+                this.state.stok = this.state.stok.filter(i => i.kode !== this.selectedItem.kode);
+            }
+            this.showModal = false;
+        }
+    },
+    async created() {
+        try {
+            if (typeof ApiService !== 'undefined') {
+                const data = await ApiService.fetchBahanAjar();
+                if (data) {
+                    this.state = data;
+                    if (!this.state.tracking) {
+                        Vue.set(this.state, 'tracking', []);
+                    }
+                }
+            }
+        } catch (e) {
+            console.error("Gagal sinkronisasi data internal ApiService:", e);
+        }
+    }
+});
+</script>
+</body>
+</html>
